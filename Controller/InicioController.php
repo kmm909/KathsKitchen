@@ -35,7 +35,9 @@ if(isset($_POST['btnInicioSesion'])) {
         $_SESSION['ConsecutivoUsuario'] = $response['Consecutivo'];
         $_SESSION['CorreoElectronico'] = $response['CorreoElectronico'];
 
-        header("Location: ../../View/Inicio/home.php");
+        header((int) $_SESSION['ConsecutivoRol'] === 2
+            ? 'Location: ../../View/Admin/monitor.php'
+            : 'Location: ../../View/Inicio/home.php');
         exit();
     }
 

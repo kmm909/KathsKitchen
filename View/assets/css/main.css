@@ -23,6 +23,19 @@
     --transicion: 0.3s;
 }
 
+/* Catalogo de platos de catering */
+.card-plato { overflow: hidden; border: 1px solid var(--color-borde); }
+.card-plato.is-in-cart { border: 2px solid var(--color-primario); }
+.card-plato .badge { background-color: var(--color-primario) !important; }
+.card-plato .btn { font-size: 12px; padding: 10px; }
+.card-plato .card-title { font-size: 18px; }
+.navbar-carrito-resumen { display: flex; align-items: center; margin-left: auto; }
+.navbar-carrito-item { color: var(--color-primario); font-size: 12px; text-decoration: none; }
+@media (max-width: 1199.98px) {
+    .app-header { flex-wrap: wrap; height: auto; min-height: 80px; gap: 8px; }
+    .navbar-carrito-resumen { order: 3; flex-basis: 100%; justify-content: center; }
+}
+
 /* ===================== BASE ===================== */
 body {
     margin: 0;

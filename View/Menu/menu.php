@@ -32,7 +32,7 @@ $datos = ConsultarMenuAdmin();
                 <p class="menu-table-note">El precio corresponde al total de porciones de cada presentación, en colones.</p>
                 <table id="tablaPrincipal" class="table align-middle w-100 menu-table" data-token="<?php echo htmlspecialchars($_SESSION['TokenMenu'], ENT_QUOTES, 'UTF-8'); ?>">
                     <thead><tr>
-                        <th>#</th><th>Platillo</th><th>Descripción</th><th>Porciones</th><th>Precio total</th><th>Estado</th><th>Acciones</th>
+                        <th>#</th><th>Platillo</th><th>Descripción</th><th>Porciones</th><th>Precio total</th><th>Inventario</th><th>Estado</th><th>Acciones</th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($datos ?? [] as $plato) { ?>
@@ -49,6 +49,7 @@ $datos = ConsultarMenuAdmin();
                             <td class="menu-description"><?php echo htmlspecialchars($plato['Descripcion'], ENT_QUOTES, 'UTF-8'); ?></td>
                             <td><?php echo (int) $plato['Porciones']; ?></td>
                             <td class="text-nowrap">₡<?php echo number_format((float) $plato['Precio'], 2, ',', '.'); ?></td>
+                            <td><?php echo (int) $plato['Inventario']; ?></td>
                             <td><span class="menu-status <?php echo $plato['Disponible'] ? 'is-available' : 'is-unavailable'; ?>"><?php echo $plato['Disponible'] ? 'Disponible' : 'No disponible'; ?></span></td>
                             <td><div class="d-flex gap-2">
                                 <a href="actualizarPlato.php?id=<?php echo (int) $plato['Consecutivo']; ?>" class="btn menu-action" title="Editar platillo" aria-label="Editar platillo"><i class="bi bi-pencil"></i></a>

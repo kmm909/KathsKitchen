@@ -21,9 +21,9 @@ if (!isset($_SESSION['TokenMenu'])) {
     $_SESSION['TokenMenu'] = bin2hex(random_bytes(32));
 }
 
-function ConsultarMenuAdmin()
+function ConsultarMenuAdmin($pAdmin = true)
 {
-    return ConsultarMenuAdminModel();
+    return ConsultarMenuAdminModel($pAdmin);
 }
 
 function ConsultarPlato($platoId)
@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (isset($_POST['btnAgregarPlato']) || isset($_POST['btnActualizarPlato'])) {
         $nombre = trim((string) ($_POST['txtNombre'] ?? ''));
         $porciones = filter_var($_POST['txtPorciones'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100000]]);
+        $inventario = filter_var($_POST['txtInventario'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2147483647]]);
         $precioTexto = trim((string) ($_POST['txtPrecio'] ?? ''));
         $precioValido = preg_match('/^\d+(\.\d{1,2})?$/D', $precioTexto);
         $precio = filter_var($precioTexto, FILTER_VALIDATE_FLOAT);
@@ -62,7 +63,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $platoId = filter_var($_POST['txtPlatoId'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $imagenValida = $imagen !== '' && (preg_match('~^https?://~i', $imagen) || preg_match('~^\.\./assets/images/[a-zA-Z0-9_./-]+$~', $imagen));
 
-        if (!$precioValido || $precio === false || !is_finite($precio) || $precio <= 0 || $precio > 99999999.99) {
+        if ($inventario === false || $inventario === null) {
+            $_POST['mensaje'] = 'Ingrese un inventario entero mayor o igual a 0.';
+        } elseif (!$precioValido || $precio === false || !is_finite($precio) || $precio <= 0 || $precio > 99999999.99) {
             $_POST['mensaje'] = 'Ingrese un precio mayor a 0, con máximo dos decimales y hasta 99999999.99.';
         } elseif ($imagen === '') {
             $_POST['mensaje'] = 'La imagen del plato es obligatoria.';
@@ -70,8 +73,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_POST['mensaje'] = 'Revise el nombre, las porciones, el precio, la descripción y la dirección de imagen.';
         } else {
             $response = isset($_POST['btnAgregarPlato'])
-                ? AgregarPlatoModel($nombre, $porciones, $precio, $descripcion, $imagen)
-                : ActualizarPlatoModel($platoId, $nombre, $porciones, $precio, $descripcion, $imagen);
+                ? AgregarPlatoModel($nombre, $porciones, $precio, $descripcion, $imagen, $inventario)
+                : ActualizarPlatoModel($platoId, $nombre, $porciones, $precio, $descripcion, $imagen, $inventario);
             if ($response) {
                 header('Location: /KathsKitchen/View/Menu/menu.php');
                 exit();

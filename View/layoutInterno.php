@@ -10,8 +10,17 @@ if (!isset($_SESSION['NombreUsuario'])) {
     exit();
 }
 
+include_once $_SERVER['DOCUMENT_ROOT'] . '/KathsKitchen/Controller/CarritoController.php';
+
 function MostrarHeader()
 {
+    $resumenCarrito = '';
+    if ((int) ($_SESSION['ConsecutivoRol'] ?? 0) !== 2) {
+        $resumen = ConsultarResumenCarrito();
+        $resumenCarrito = $resumen === null
+            ? '<span class="navbar-carrito-item">Carrito no disponible</span>'
+            : '<a class="navbar-carrito-item" href="../Carrito/carrito.php"><i class="bi bi-cart3"></i> <span id="resumenCantidadTotal">' . $_SESSION['CantidadTotal'] . '</span> presentaciones · ₡<span id="resumenPrecioTotal">' . number_format($_SESSION['PrecioTotal'], 2, ',', '.') . '</span></a>';
+    }
     $nombreUsuario = "";
     $nombreRol = "";
 
@@ -47,6 +56,7 @@ function MostrarHeader()
             </div>
 
             <a class="navbar-home-link" href="../Inicio/home.php">MI ESPACIO <span>/</span> Kath\'s Kitchen</a>
+            <div class="navbar-carrito-resumen">' . $resumenCarrito . '</div>
 
             <!-- Right actions -->
             <div class="navbar-actions">       
@@ -98,7 +108,7 @@ function MostrarSidebar()
 {
     $menuAdmin = '';
     if ((int) ($_SESSION['ConsecutivoRol'] ?? 0) === 2) {
-        $menuAdmin = '<div class="sidebar-menu-section"><ul class="sidebar-menu-list"><li class="sidebar-menu-item"><a href="../Menu/menu.php" class="sidebar-menu-link" title="Administrar menú"><i class="bi bi-journal-richtext"></i><span>Menú de catering</span></a></li></ul></div>';
+        $menuAdmin = '<div class="sidebar-menu-section"><ul class="sidebar-menu-list"><li class="sidebar-menu-item"><a href="../Admin/monitor.php" class="sidebar-menu-link"><i class="bi bi-speedometer2"></i><span>Panel de administración</span></a></li><li class="sidebar-menu-item"><a href="../Menu/menu.php" class="sidebar-menu-link" title="Administrar menú"><i class="bi bi-journal-richtext"></i><span>Menú de catering</span></a></li></ul></div>';
     }
     echo '
         <div class="sidebar-wrapper offcanvas-lg offcanvas-start app-sidebar" id="sidebar" tabindex="-1" aria-label="Navegación principal">
@@ -118,7 +128,7 @@ function MostrarSidebar()
                 <li class="sidebar-menu-item">
                     <a href="../Inicio/home.php" class="sidebar-menu-link" id="menu-overview" title="Overview">
                     <i class="bi bi-grid-fill"></i>
-                    <span>Dashboard</span>
+                    <span>Platos de catering</span>
                     </a>
                 </li>
                 </ul>
@@ -134,6 +144,7 @@ function MostrarSidebar()
                 </li>
                 </ul>
             </div>
+            <div class="sidebar-menu-section"><ul class="sidebar-menu-list"><li class="sidebar-menu-item"><a href="../Carrito/carrito.php" class="sidebar-menu-link"><i class="bi bi-cart3"></i><span>Mi carrito</span></a></li></ul></div>
             ' . $menuAdmin . '
             </div>
         </div>

@@ -1,11 +1,12 @@
 <?php
 include_once $_SERVER['DOCUMENT_ROOT'] . '/KathsKitchen/Model/ConfigModel.php';
 
-function ConsultarMenuAdminModel()
+function ConsultarMenuAdminModel($pAdmin = true)
 {
     try {
         $context = Conectar();
-        $response = $context->query('CALL spConsultarMenuAdmin()');
+        $pAdmin = (int) (bool) $pAdmin;
+        $response = $context->query("CALL spConsultarMenuAdmin('$pAdmin')");
         $data = [];
         while ($row = $response->fetch_assoc()) {
             $data[] = $row;
@@ -48,7 +49,7 @@ function InactivarPlatoModel($platoId)
     }
 }
 
-function AgregarPlatoModel($nombre, $porciones, $precio, $descripcion, $imagen)
+function AgregarPlatoModel($nombre, $porciones, $precio, $descripcion, $imagen, $inventario)
 {
     try {
         $context = Conectar();
@@ -57,7 +58,8 @@ function AgregarPlatoModel($nombre, $porciones, $precio, $descripcion, $imagen)
         $imagen = $context->real_escape_string($imagen);
         $porciones = (int) $porciones;
         $precio = number_format((float) $precio, 2, '.', '');
-        $sql = "CALL spRegistrarPlato('$nombre','$porciones','$precio','$descripcion','$imagen')";
+        $inventario = (int) $inventario;
+        $sql = "CALL spRegistrarPlato('$nombre','$porciones','$precio','$descripcion','$imagen','$inventario')";
         $response = $context->query($sql);
         Cerrar($context);
         return $response;
@@ -67,7 +69,7 @@ function AgregarPlatoModel($nombre, $porciones, $precio, $descripcion, $imagen)
     }
 }
 
-function ActualizarPlatoModel($platoId, $nombre, $porciones, $precio, $descripcion, $imagen)
+function ActualizarPlatoModel($platoId, $nombre, $porciones, $precio, $descripcion, $imagen, $inventario)
 {
     try {
         $context = Conectar();
@@ -77,7 +79,8 @@ function ActualizarPlatoModel($platoId, $nombre, $porciones, $precio, $descripci
         $imagen = $context->real_escape_string($imagen);
         $porciones = (int) $porciones;
         $precio = number_format((float) $precio, 2, '.', '');
-        $sql = "CALL spActualizarPlato('$platoId','$nombre','$porciones','$precio','$descripcion','$imagen')";
+        $inventario = (int) $inventario;
+        $sql = "CALL spActualizarPlato('$platoId','$nombre','$porciones','$precio','$descripcion','$imagen','$inventario')";
         $response = $context->query($sql);
         $actualizado = (bool) $response->fetch_row()[0];
         Cerrar($context);

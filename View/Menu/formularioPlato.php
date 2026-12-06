@@ -40,13 +40,17 @@ $titulo = $esEdicion ? 'Editar platillo' : 'Agregar platillo';
                         <div class="login-input-group"><input class="login-input" id="txtNombre" name="txtNombre" maxlength="150" value="<?php echo htmlspecialchars($_POST['txtNombre'] ?? $plato['Nombre'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ej. Arroz con pollo" required></div>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 login-form-group">
+                        <div class="col-md-4 login-form-group">
                             <label class="login-form-label" for="txtPorciones">Porciones por presentación</label>
                             <div class="login-input-group"><input type="text" inputmode="numeric" class="login-input" id="txtPorciones" name="txtPorciones" value="<?php echo htmlspecialchars((string) ($_POST['txtPorciones'] ?? $plato['Porciones'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div>
                         </div>
-                        <div class="col-md-6 login-form-group">
+                        <div class="col-md-4 login-form-group">
                             <label class="login-form-label" for="txtPrecio">Precio total de la presentación (₡)</label>
                             <div class="login-input-group"><input type="text" inputmode="decimal" class="login-input" id="txtPrecio" name="txtPrecio" value="<?php echo htmlspecialchars((string) ($_POST['txtPrecio'] ?? $plato['Precio'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required></div>
+                        </div>
+                        <div class="col-md-4 login-form-group">
+                        <label class="login-form-label" for="txtInventario">Inventario (presentaciones)</label>
+                        <div class="login-input-group"><input type="text" inputmode="numeric" class="login-input" id="txtInventario" name="txtInventario" value="<?php echo htmlspecialchars((string) ($_POST['txtInventario'] ?? $plato['Inventario'] ?? '0'), ENT_QUOTES, 'UTF-8'); ?>" required></div>
                         </div>
                     </div>
                     <div class="login-form-group">

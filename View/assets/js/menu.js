@@ -7,7 +7,11 @@ $(document).ready(function () {
         return this.optional(element) || (/^\d+(\.\d{1,2})?$/.test(value) && parseFloat(value) > 0);
     }, 'Ingrese un precio mayor a 0 (máximo 2 decimales)');
 
-    $('#txtPorciones').on('input', function () {
+    $.validator.addMethod('enteroNoNegativo', function (value, element) {
+        return this.optional(element) || /^\d+$/.test(value);
+    }, 'Ingrese un número entero mayor o igual a 0');
+
+    $('#txtPorciones, #txtInventario').on('input', function () {
         this.value = this.value.replace(/\D/g, '');
     });
 
@@ -26,13 +30,14 @@ $(document).ready(function () {
             pageLength: 10,
             processing: true,
             language: { url: '../assets/json/datatables-es.json' },
-            columnDefs: [{ targets: [6], orderable: false, searchable: false }]
+            columnDefs: [{ targets: [7], orderable: false, searchable: false }]
         });
     }
 
     $('#platoForm').validate({
         rules: {
             txtNombre: { required: true, maxlength: 150 },
+            txtInventario: { required: true, enteroNoNegativo: true, max: 2147483647 },
             txtPorciones: { required: true, enteroPositivo: true, max: 100000 },
             txtPrecio: { required: true, decimalPositivo: true, max: 99999999.99 },
             txtDescripcion: { required: true, maxlength: 500 },
@@ -40,6 +45,7 @@ $(document).ready(function () {
         },
         messages: {
             txtNombre: { required: 'El nombre del platillo es obligatorio' },
+            txtInventario: { required: 'El inventario es obligatorio' },
             txtPorciones: { required: 'Indique las porciones', enteroPositivo: 'Ingrese un número entero mayor a 0', max: 'Ingrese hasta 100000 porciones' },
             txtPrecio: { required: 'El precio es obligatorio', decimalPositivo: 'Ingrese un precio mayor a 0 (máximo 2 decimales)' },
             txtDescripcion: { required: 'La descripción es obligatoria' },

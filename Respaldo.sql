@@ -307,12 +307,23 @@ CREATE TABLE IF NOT EXISTS tmenu (
     Consecutivo INT NOT NULL AUTO_INCREMENT,
     Nombre VARCHAR(150) NOT NULL,
     Porciones INT NOT NULL,
+    Inventario INT NOT NULL DEFAULT 0,
     Precio DECIMAL(10,2) NOT NULL,
     Descripcion VARCHAR(500) NOT NULL,
     Disponible BIT(1) NOT NULL DEFAULT b'1',
     Imagen VARCHAR(500) NOT NULL DEFAULT '',
     PRIMARY KEY (Consecutivo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Conserva los platos existentes al agregar inventario.
+SET @sqlInventario = IF(
+    EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tmenu' AND COLUMN_NAME = 'Inventario'),
+    'SELECT 1',
+    'ALTER TABLE tmenu ADD COLUMN Inventario INT NOT NULL DEFAULT 0 AFTER Porciones'
+);
+PREPARE stmtInventario FROM @sqlInventario;
+EXECUTE stmtInventario;
+DEALLOCATE PREPARE stmtInventario;
 
 DROP PROCEDURE IF EXISTS spConsultarMenuAdmin;
 DROP PROCEDURE IF EXISTS spConsultarPlato;
@@ -322,16 +333,17 @@ DROP PROCEDURE IF EXISTS spActualizarPlato;
 
 DELIMITER ;;
 
-CREATE PROCEDURE spConsultarMenuAdmin()
+CREATE PROCEDURE spConsultarMenuAdmin(pAdmin BOOLEAN)
 BEGIN
-    SELECT Consecutivo, Nombre, Porciones, Precio, Descripcion, Disponible, Imagen
+    SELECT Consecutivo, Nombre, Porciones, Precio, Descripcion, Disponible, Imagen, Inventario
     FROM tmenu
+    WHERE pAdmin = true OR (Disponible = true AND Inventario > 0)
     ORDER BY Consecutivo DESC;
 END ;;
 
 CREATE PROCEDURE spConsultarPlato(pConsecutivo INT)
 BEGIN
-    SELECT Consecutivo, Nombre, Porciones, Precio, Descripcion, Disponible, Imagen
+    SELECT Consecutivo, Nombre, Porciones, Precio, Descripcion, Disponible, Imagen, Inventario
     FROM tmenu
     WHERE Consecutivo = pConsecutivo;
 END ;;
@@ -349,11 +361,12 @@ CREATE PROCEDURE spRegistrarPlato(
     pPorciones INT,
     pPrecio DECIMAL(10,2),
     pDescripcion VARCHAR(500),
-    pImagen VARCHAR(500)
+    pImagen VARCHAR(500),
+    pInventario INT
 )
 BEGIN
-    INSERT INTO tmenu(Nombre, Porciones, Precio, Descripcion, Disponible, Imagen)
-    VALUES(pNombre, pPorciones, pPrecio, pDescripcion, true, pImagen);
+    INSERT INTO tmenu(Nombre, Porciones, Precio, Descripcion, Disponible, Imagen, Inventario)
+    VALUES(pNombre, pPorciones, pPrecio, pDescripcion, true, pImagen, pInventario);
 END ;;
 
 CREATE PROCEDURE spActualizarPlato(
@@ -362,7 +375,8 @@ CREATE PROCEDURE spActualizarPlato(
     pPorciones INT,
     pPrecio DECIMAL(10,2),
     pDescripcion VARCHAR(500),
-    pImagen VARCHAR(500)
+    pImagen VARCHAR(500),
+    pInventario INT
 )
 BEGIN
     UPDATE tmenu
@@ -370,10 +384,112 @@ BEGIN
         Porciones = pPorciones,
         Precio = pPrecio,
         Descripcion = pDescripcion,
-        Imagen = pImagen
+        Imagen = pImagen,
+        Inventario = pInventario
     WHERE Consecutivo = pConsecutivo;
     -- Guardar sin cambios tambien es una operacion valida.
     SELECT EXISTS(SELECT 1 FROM tmenu WHERE Consecutivo = pConsecutivo) AS Actualizado;
+END ;;
+
+DELIMITER ;
+
+-- ===================================================================
+-- Kath's Kitchen - Carrito de platos persistente
+-- Ejecutar este bloque para agregar el carrito sin borrar datos.
+-- Requiere el bloque Menu de catering anterior.
+-- ===================================================================
+USE kathskitchen_bd;
+
+CREATE TABLE IF NOT EXISTS tcarrito (
+    Consecutivo INT NOT NULL AUTO_INCREMENT,
+    ConsecutivoUsuario INT NOT NULL,
+    ConsecutivoPlato INT NOT NULL,
+    FechaCarrito DATETIME NOT NULL,
+    Cantidad INT NOT NULL,
+    PRIMARY KEY (Consecutivo),
+    UNIQUE KEY uq_carrito_usuario_plato (ConsecutivoUsuario, ConsecutivoPlato),
+    CONSTRAINT fk_carrito_usuario FOREIGN KEY (ConsecutivoUsuario) REFERENCES tusuario(Consecutivo),
+    CONSTRAINT fk_carrito_plato FOREIGN KEY (ConsecutivoPlato) REFERENCES tmenu(Consecutivo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+DROP PROCEDURE IF EXISTS spGuardarPlatoCarrito;
+DROP PROCEDURE IF EXISTS spRegistrarPlatoCarrito;
+DROP PROCEDURE IF EXISTS spActualizarCantidadCarrito;
+DROP PROCEDURE IF EXISTS spConsultarPlatoCarrito;
+DROP PROCEDURE IF EXISTS spConsultarResumenCarrito;
+DROP PROCEDURE IF EXISTS spEliminarPlatoCarrito;
+DROP PROCEDURE IF EXISTS spEliminarPlatoCarritoCompleto;
+
+DELIMITER ;;
+
+CREATE PROCEDURE spGuardarPlatoCarrito(pUsuario INT, pPlato INT, pCantidad INT, pSumar BOOLEAN)
+BEGIN
+    DECLARE vInventario INT DEFAULT NULL;
+    DECLARE vDisponible BOOLEAN DEFAULT false;
+    DECLARE vCantidad BIGINT DEFAULT 0;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    -- Serializa los cambios del mismo plato para no superar su inventario.
+    SELECT Inventario, Disponible INTO vInventario, vDisponible
+    FROM tmenu WHERE Consecutivo = pPlato FOR UPDATE;
+
+    SET vCantidad = IFNULL((SELECT Cantidad FROM tcarrito
+        WHERE ConsecutivoUsuario = pUsuario AND ConsecutivoPlato = pPlato), 0);
+    SET vCantidad = IF(pSumar, vCantidad + pCantidad, pCantidad);
+    IF pCantidad IS NULL OR pCantidad < 1 OR vInventario IS NULL
+        OR vDisponible = false OR vCantidad > vInventario THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Plato no disponible o cantidad fuera del inventario';
+    END IF;
+
+    INSERT INTO tcarrito(ConsecutivoUsuario, ConsecutivoPlato, FechaCarrito, Cantidad)
+    VALUES(pUsuario, pPlato, NOW(), vCantidad)
+    ON DUPLICATE KEY UPDATE Cantidad = vCantidad;
+    COMMIT;
+    SELECT true AS Actualizado;
+END ;;
+
+CREATE PROCEDURE spRegistrarPlatoCarrito(pUsuario INT, pPlato INT, pCantidad INT)
+BEGIN
+    CALL spGuardarPlatoCarrito(pUsuario, pPlato, pCantidad, true);
+END ;;
+
+CREATE PROCEDURE spActualizarCantidadCarrito(pUsuario INT, pPlato INT, pCantidad INT)
+BEGIN
+    CALL spGuardarPlatoCarrito(pUsuario, pPlato, pCantidad, false);
+END ;;
+
+CREATE PROCEDURE spConsultarPlatoCarrito(pUsuario INT)
+BEGIN
+    SELECT C.Consecutivo, C.ConsecutivoPlato, C.Cantidad, P.Nombre, P.Porciones,
+        P.Precio, P.Descripcion, P.Imagen, P.Disponible, P.Inventario,
+        C.Cantidad * P.Precio AS Total
+    FROM tcarrito C INNER JOIN tmenu P ON P.Consecutivo = C.ConsecutivoPlato
+    WHERE C.ConsecutivoUsuario = pUsuario ORDER BY C.Consecutivo;
+END ;;
+
+CREATE PROCEDURE spConsultarResumenCarrito(pUsuario INT)
+BEGIN
+    SELECT IFNULL(SUM(C.Cantidad), 0) AS CantidadTotal,
+        IFNULL(SUM(C.Cantidad * P.Precio), 0) AS PrecioTotal
+    FROM tcarrito C INNER JOIN tmenu P ON P.Consecutivo = C.ConsecutivoPlato
+    WHERE C.ConsecutivoUsuario = pUsuario;
+END ;;
+
+CREATE PROCEDURE spEliminarPlatoCarrito(pUsuario INT, pPlato INT)
+BEGIN
+    DELETE FROM tcarrito WHERE ConsecutivoUsuario = pUsuario AND ConsecutivoPlato = pPlato;
+    SELECT true AS Actualizado;
+END ;;
+
+CREATE PROCEDURE spEliminarPlatoCarritoCompleto(pUsuario INT)
+BEGIN
+    DELETE FROM tcarrito WHERE ConsecutivoUsuario = pUsuario;
+    SELECT true AS Actualizado;
 END ;;
 
 DELIMITER ;
