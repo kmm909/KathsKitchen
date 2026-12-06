@@ -36,3 +36,25 @@ $(document).on('click', '.btn-agregar-carrito, .btn-quitar-carrito, .btn-cantida
 function mostrarErrorCarrito(mensaje) {
     $('#mensajeCarrito').text(mensaje).removeClass('d-none');
 }
+
+$('#txtBuscarPlato').on('input', function () {
+    const texto = $(this).val().trim().toLowerCase();
+    let visibles = 0;
+    $('.plato-catalogo').each(function () {
+        const coincide = $(this).attr('data-nombre').includes(texto);
+        $(this).toggleClass('d-none', !coincide);
+        if (coincide) visibles++;
+    });
+    $('#sinResultadosCatalogo').toggleClass('d-none', visibles > 0);
+});
+
+$('#selOrdenPlatos').on('change', function () {
+    const orden = $(this).val();
+    const platos = $('.plato-catalogo').get().sort(function (a, b) {
+        if (orden === 'nombre') return $(a).attr('data-nombre').localeCompare($(b).attr('data-nombre'), 'es');
+        if (orden === 'precioAsc') return $(a).attr('data-precio') - $(b).attr('data-precio');
+        if (orden === 'precioDesc') return $(b).attr('data-precio') - $(a).attr('data-precio');
+        return $(a).attr('data-orden') - $(b).attr('data-orden');
+    });
+    $('#catalogoPlatos').append(platos);
+});

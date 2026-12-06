@@ -1,5 +1,6 @@
 <?php
 include_once $_SERVER['DOCUMENT_ROOT'] . '/KathsKitchen/Model/CarritoModel.php';
+include_once $_SERVER['DOCUMENT_ROOT'] . '/KathsKitchen/Model/MenuModel.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -18,6 +19,11 @@ if (!isset($_SESSION['ConsecutivoUsuario'])) {
 
 if (!isset($_SESSION['TokenCarrito'])) {
     $_SESSION['TokenCarrito'] = bin2hex(random_bytes(32));
+}
+
+function ConsultarCatalogo()
+{
+    return ConsultarMenuAdminModel(false);
 }
 
 function ObtenerCarritoPlatos()

@@ -55,7 +55,7 @@ function MostrarHeader()
                 </button>
             </div>
 
-            <a class="navbar-home-link" href="../Inicio/home.php">MI ESPACIO <span>/</span> Kath\'s Kitchen</a>
+            <a class="navbar-home-link" href="' . PaginaInicio() . '">MI ESPACIO <span>/</span> Kath\'s Kitchen</a>
             <div class="navbar-carrito-resumen">' . $resumenCarrito . '</div>
 
             <!-- Right actions -->
@@ -106,55 +106,61 @@ function MostrarFooter()
 
 function MostrarSidebar()
 {
-    $menuAdmin = '';
-    if ((int) ($_SESSION['ConsecutivoRol'] ?? 0) === 2) {
-        $menuAdmin = '<div class="sidebar-menu-section"><ul class="sidebar-menu-list"><li class="sidebar-menu-item"><a href="../Admin/monitor.php" class="sidebar-menu-link"><i class="bi bi-speedometer2"></i><span>Panel de administración</span></a></li><li class="sidebar-menu-item"><a href="../Menu/menu.php" class="sidebar-menu-link" title="Administrar menú"><i class="bi bi-journal-richtext"></i><span>Menú de catering</span></a></li></ul></div>';
+    $esAdmin = (int) ($_SESSION['ConsecutivoRol'] ?? 0) === 2;
+    $opciones = $esAdmin
+        ? [
+            ['../Admin/monitor.php', 'bi-speedometer2', 'Panel de administración'],
+            ['../Menu/menu.php', 'bi-journal-richtext', 'Menú de catering'],
+            ['../Pedido/pedidos.php', 'bi-receipt', 'Pedidos'],
+            ['../Pedido/calendario.php', 'bi-calendar-event', 'Calendario de eventos'],
+            ['../Personal/cuenta.php', 'bi-person-circle', 'Mi cuenta']
+        ]
+        : [
+            ['../Inicio/home.php', 'bi-grid-fill', 'Platos de catering'],
+            ['../Carrito/carrito.php', 'bi-cart3', 'Mi carrito'],
+            ['../Pedido/misPedidos.php', 'bi-receipt', 'Mis pedidos'],
+            ['../Personal/cuenta.php', 'bi-person-circle', 'Mi cuenta']
+        ];
+
+    $enlaces = '';
+    foreach ($opciones as $opcion) {
+        $enlaces .= '<li class="sidebar-menu-item"><a href="' . $opcion[0] . '" class="sidebar-menu-link"><i class="bi ' . $opcion[1] . '"></i><span>' . $opcion[2] . '</span></a></li>';
     }
+
     echo '
         <div class="sidebar-wrapper offcanvas-lg offcanvas-start app-sidebar" id="sidebar" tabindex="-1" aria-label="Navegación principal">
             <button type="button" class="btn-close d-lg-none ms-auto m-3" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Cerrar menú"></button>
-            <!-- Brand Logo / Identity -->
-            <a href="../Inicio/home.php" class="sidebar-brand">
-            <i class="bi bi-cup-hot"></i>
-            <span>Kath\'s Kitchen</span>
+            <a href="' . PaginaInicio() . '" class="sidebar-brand">
+                <i class="bi bi-cup-hot"></i>
+                <span>Kath\'s Kitchen</span>
             </a>
-
-            <!-- Navigation Menu -->
             <div class="flex-grow-1 overflow-y-auto">
-            <!-- Group: Menu -->
-            <div class="sidebar-menu-section">
-                <div class="sidebar-menu-title">Mi espacio</div>
-                <ul class="sidebar-menu-list">
-                <li class="sidebar-menu-item">
-                    <a href="../Inicio/home.php" class="sidebar-menu-link" id="menu-overview" title="Overview">
-                    <i class="bi bi-grid-fill"></i>
-                    <span>Platos de catering</span>
-                    </a>
-                </li>
-                </ul>
-            </div>
-
-            <div class="sidebar-menu-section">
-                <ul class="sidebar-menu-list">
-                <li class="sidebar-menu-item">
-                    <a href="../Personal/cuenta.php" class="sidebar-menu-link" id="menu-cuenta" title="Mi cuenta">
-                    <i class="bi bi-person-circle"></i>
-                    <span>Mi cuenta</span>
-                    </a>
-                </li>
-                </ul>
-            </div>
-            <div class="sidebar-menu-section"><ul class="sidebar-menu-list"><li class="sidebar-menu-item"><a href="../Carrito/carrito.php" class="sidebar-menu-link"><i class="bi bi-cart3"></i><span>Mi carrito</span></a></li></ul></div>
-            ' . $menuAdmin . '
+                <div class="sidebar-menu-section">
+                    <div class="sidebar-menu-title">' . ($esAdmin ? 'Administración' : 'Mi espacio') . '</div>
+                    <ul class="sidebar-menu-list">' . $enlaces . '</ul>
+                </div>
             </div>
         </div>
     ';
+}
+
+function PaginaInicio()
+{
+    return (int) ($_SESSION['ConsecutivoRol'] ?? 0) === 2 ? '../Admin/monitor.php' : '../Inicio/home.php';
 }
 
 function ValidarVistaAdmin()
 {
     if ((int) ($_SESSION['ConsecutivoRol'] ?? 0) !== 2) {
         header('Location: /KathsKitchen/View/Inicio/home.php');
+        exit();
+    }
+}
+
+function ValidarVistaCliente()
+{
+    if ((int) ($_SESSION['ConsecutivoRol'] ?? 0) === 2) {
+        header('Location: /KathsKitchen/View/Admin/monitor.php');
         exit();
     }
 }

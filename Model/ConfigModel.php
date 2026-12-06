@@ -16,9 +16,9 @@ function RegistrarError($exc, $accion)
     $context = Conectar();
 
     $error = $context -> real_escape_string($exc -> getMessage());
-    $idUsuario = 0;
+    $idUsuario = isset($_SESSION['ConsecutivoUsuario']) ? (int) $_SESSION['ConsecutivoUsuario'] : 'NULL';
 
-    $sql = "CALL spRegistrarError('$error','$accion','$idUsuario')";
+    $sql = "CALL spRegistrarError('$error','$accion',$idUsuario)";
     $response = $context -> query($sql);
 
     Cerrar($context);

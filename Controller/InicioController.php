@@ -19,7 +19,9 @@ if(isset($_POST['btnRegistro'])) {
         exit();
     }
 
-    $_POST["mensaje"] = "Su información no se ha podido registrar correctamente";
+    $_POST["mensaje"] = ConsultarIdentificacionModel($identificacion)
+        ? "Ya existe una cuenta con esta identificación. Inicie sesión o recupere su contraseña."
+        : "Su información no se ha podido registrar. Verifique que el correo electrónico no esté registrado en otra cuenta.";
 }
 
 if(isset($_POST['btnInicioSesion'])) {
