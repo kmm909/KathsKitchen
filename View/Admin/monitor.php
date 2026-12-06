@@ -1,6 +1,8 @@
 <?php
 include_once '../layoutInterno.php';
 ValidarVistaAdmin();
+include_once $_SERVER['DOCUMENT_ROOT'] . '/KathsKitchen/Controller/PedidoController.php';
+$panel = ConsultarPanelAdmin();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -16,14 +18,86 @@ ValidarVistaAdmin();
         <?php MostrarHeader(); ?>
         <main class="app-contenido">
             <div class="page-header">
-                <div><span class="page-eyebrow">KATH'S KITCHEN · CATERING</span><h1 class="page-title">Panel de administración</h1><p class="app-subtitulo">Administra los platos y el inventario de presentaciones.</p></div>
+                <div><span class="page-eyebrow">KATH'S KITCHEN · CATERING</span><h1 class="page-title">Panel de administración</h1><p class="app-subtitulo">Resumen de pedidos, ventas e inventario del servicio de catering.</p></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="home-account-link" href="../Menu/menu.php"><i class="bi bi-journal-richtext"></i>Administrar platos</a>
+                    <a class="home-account-link" href="../Pedido/pedidos.php"><i class="bi bi-receipt"></i>Ver pedidos</a>
+                </div>
             </div>
-            <section class="panel-welcome">
-                <span class="panel-eyebrow">MENÚ DE CATERING</span>
-                <h2>Todo listo para<br>tu próximo servicio.</h2>
-                <p>Agrega platos, actualiza sus precios y registra cuántas presentaciones tienes disponibles.</p>
-                <a class="btn btn-panel" href="../Menu/menu.php">Administrar platos <i class="bi bi-arrow-right ms-2"></i></a>
-            </section>
+            <?php if ($panel === null) { ?>
+                <div class="alert alert-secondary" role="alert">No se pudo cargar el resumen. Verifique el bloque Pedidos de Respaldo.sql.</div>
+            <?php } else { $resumen = $panel['resumen']; ?>
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-sm-6 col-xxl-3">
+                    <a class="card p-4 h-100 panel-indicador" href="../Pedido/pedidos.php">
+                        <span>Pedidos pendientes</span>
+                        <strong><?php echo (int) $resumen['PedidosPendientes']; ?></strong>
+                        <small>Esperan confirmación</small>
+                    </a>
+                </div>
+                <div class="col-12 col-sm-6 col-xxl-3">
+                    <a class="card p-4 h-100 panel-indicador" href="../Pedido/calendario.php">
+                        <span>Eventos próximos</span>
+                        <strong><?php echo (int) $resumen['EventosSemana']; ?></strong>
+                        <small>En los próximos 7 días</small>
+                    </a>
+                </div>
+                <div class="col-12 col-sm-6 col-xxl-3">
+                    <div class="card p-4 h-100 panel-indicador">
+                        <span>Ventas del mes</span>
+                        <strong><?php echo FormatearMonto($resumen['VentasMes']); ?></strong>
+                        <small>Pedidos no cancelados</small>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xxl-3">
+                    <a class="card p-4 h-100 panel-indicador" href="../Menu/menu.php">
+                        <span>Inventario bajo</span>
+                        <strong><?php echo (int) $resumen['PlatosInventarioBajo']; ?></strong>
+                        <small>Platos con 3 presentaciones o menos</small>
+                    </a>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-xl-8">
+                    <section class="card p-4 h-100">
+                        <h2 class="card-title mb-1">Ventas de los últimos 6 meses</h2>
+                        <p class="menu-table-note">Total en colones de los pedidos no cancelados, por mes en que se registraron.</p>
+                        <?php $ventaMaxima = max(array_column($panel['grafico'], 'ventas')) ?: 1; ?>
+                        <ul class="list-unstyled ventas-mensuales mb-0">
+                            <?php foreach ($panel['grafico'] as $mes) { $porcentaje = round($mes['ventas'] / $ventaMaxima * 100); ?>
+                                <li>
+                                    <span class="ventas-mes"><?php echo $mes['mes']; ?></span>
+                                    <div class="progress" role="progressbar" aria-label="Ventas de <?php echo $mes['mes']; ?>" aria-valuenow="<?php echo $porcentaje; ?>" aria-valuemin="0" aria-valuemax="100" aria-valuetext="<?php echo FormatearMonto($mes['ventas']); ?>">
+                                        <div class="progress-bar" style="width: <?php echo $porcentaje; ?>%"></div>
+                                    </div>
+                                    <span class="ventas-monto"><?php echo FormatearMonto($mes['ventas']); ?></span>
+                                </li>
+                            <?php } ?>
+                        </ul>
+                    </section>
+                </div>
+                <div class="col-12 col-xl-4">
+                    <section class="card p-4 h-100">
+                        <h2 class="card-title mb-3">Próximos eventos</h2>
+                        <?php if (!$panel['proximos']) { ?>
+                            <p class="menu-table-note mb-0">No hay eventos pendientes o confirmados.</p>
+                        <?php } else { ?>
+                            <ul class="list-unstyled proximos-eventos mb-0">
+                                <?php foreach ($panel['proximos'] as $pedido) { ?>
+                                    <li>
+                                        <div>
+                                            <strong>#<?php echo (int) $pedido['Consecutivo']; ?> · <?php echo htmlspecialchars($pedido['Nombre'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                                            <small><?php echo FormatearFecha($pedido['FechaEvento']); ?></small>
+                                        </div>
+                                        <span class="menu-status estado-pedido-<?php echo (int) $pedido['ConsecutivoEstado']; ?>"><?php echo htmlspecialchars($pedido['NombreEstado'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                    </li>
+                                <?php } ?>
+                            </ul>
+                        <?php } ?>
+                    </section>
+                </div>
+            </div>
+            <?php } ?>
         </main>
         <?php MostrarFooter(); ?>
     </div>

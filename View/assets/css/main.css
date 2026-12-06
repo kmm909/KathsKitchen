@@ -355,3 +355,61 @@ a:focus-visible, button:focus-visible { outline: 3px solid #b87a4870; outline-of
 .dataTables_wrapper .page-link { color: #3b493c; }
 .dataTables_wrapper .form-control:focus, .dataTables_wrapper .form-select:focus { border-color: #3b493c; box-shadow: var(--sombra-foco); }
 @media (max-width: 575.98px) { .menu-table td { padding: 12px 8px; } .menu-table thead th { padding: 12px 8px; } }
+
+/* Catalogo y carrito */
+.card-plato .card-img-top { height: 220px; object-fit: cover; }
+#modalPlatoImagen { max-height: 350px; object-fit: cover; }
+#modalPlatoDescripcion { white-space: pre-line; }
+.cantidad-carrito { min-width: 90px; }
+.catalogo-filtros { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.catalogo-filtros .login-input-group { flex: 1 1 260px; }
+.catalogo-filtros .form-select { flex: 0 1 240px; border-color: #e5ddd5; border-radius: var(--radio-control); font-size: 14px; }
+
+/* Pedidos */
+.estado-pedido-1 { background: #f7edd6; color: #8a5a12; }
+.estado-pedido-2 { background: #e8eee5; color: #3b493c; }
+.estado-pedido-3 { background: #e4ebf1; color: #2f4f68; }
+.estado-pedido-4 { background: #efebe6; color: #6c6256; }
+.select-estado-pedido { min-width: 140px; border-color: #e5ddd1; font-weight: 500; }
+.select-estado-pedido:disabled { opacity: 1; }
+.filtro-estado { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.filtro-estado .form-select { max-width: 220px; font-size: 13px; }
+.resumen-pedido li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #eee8df; font-size: 14px; }
+.resumen-pedido-total { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; color: var(--color-primario); }
+.resumen-pedido-total strong { font-size: 20px; }
+.detalle-pedido-datos { font-size: 14px; }
+.detalle-pedido-datos dt { color: var(--color-texto-suave); font-weight: 500; }
+.detalle-pedido-datos dd { overflow-wrap: anywhere; }
+
+/* Calendario de eventos */
+.leyenda-calendario { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.leyenda-calendario span { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+.leyenda-calendario span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.calendario-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
+.calendario-titulo { margin: 0; font-family: var(--fuente-titulos); font-size: 22px; }
+.calendario-mes { table-layout: fixed; font-size: 13px; }
+.calendario-mes th { color: var(--color-texto-suave); font-weight: 500; text-align: center; }
+.calendario-mes td { height: 110px; padding: 6px; vertical-align: top; }
+.calendario-mes .dia-vacio { background: #faf8f4; }
+.calendario-mes .dia-hoy { background: #f7edde; }
+.numero-dia { display: block; margin-bottom: 4px; font-weight: 500; }
+.evento-calendario { display: block; width: 100%; margin-bottom: 4px; padding: 4px 6px; border: 0; border-radius: 4px; font-size: 11px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evento-calendario:hover { filter: brightness(.95); }
+#listaEventosMes .evento-calendario { padding: 10px 12px; font-size: 13px; white-space: normal; }
+
+/* Panel de administracion */
+.panel-indicador { display: flex; flex-direction: column; gap: 6px; color: var(--color-texto); text-decoration: none; transition: border-color .2s, transform .2s; }
+a.panel-indicador:hover { color: var(--color-texto); border-color: #c9b493 !important; transform: translateY(-2px); }
+.panel-indicador span { color: var(--color-texto-suave); font-size: 12px; font-weight: 500; }
+.panel-indicador strong { font-family: var(--fuente-titulos); font-size: 32px; line-height: 1.2; color: var(--color-primario); }
+.panel-indicador small { color: #9b8e7e; font-size: 11px; }
+.ventas-mensuales li { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 13px; }
+.ventas-mes { flex: 0 0 72px; color: var(--color-texto-suave); }
+.ventas-mensuales .progress { flex: 1; height: 14px; background-color: #eee8df; }
+.ventas-mensuales .progress-bar { background-color: var(--color-primario); }
+.ventas-monto { flex: 0 0 110px; font-weight: 500; text-align: right; }
+.proximos-eventos li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee8df; }
+.proximos-eventos li:last-child { border-bottom: 0; }
+.proximos-eventos strong { display: block; font-size: 13px; }
+.proximos-eventos small { color: var(--color-texto-suave); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .panel-indicador { transition: none; } }

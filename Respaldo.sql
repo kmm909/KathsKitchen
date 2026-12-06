@@ -31,7 +31,9 @@ CREATE TABLE `terror` (
   `Accion` varchar(255) DEFAULT NULL,
   `ConsecutivoUsuario` int(11) DEFAULT NULL,
   `FechaHora` datetime DEFAULT NULL,
-  PRIMARY KEY (`Consecutivo`)
+  PRIMARY KEY (`Consecutivo`),
+  KEY `FK_TERROR_ConsecutivoUsuario` (`ConsecutivoUsuario`),
+  CONSTRAINT `FK_TERROR_ConsecutivoUsuario` FOREIGN KEY (`ConsecutivoUsuario`) REFERENCES `tusuario` (`Consecutivo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -493,3 +495,230 @@ BEGIN
 END ;;
 
 DELIMITER ;
+
+-- ===================================================================
+-- Kath's Kitchen - Bitacora de errores relacionada con usuarios
+-- Ejecutar este bloque en una BD existente; no elimina registros.
+-- ===================================================================
+USE kathskitchen_bd;
+
+UPDATE terror SET ConsecutivoUsuario = NULL
+WHERE ConsecutivoUsuario NOT IN (SELECT Consecutivo FROM tusuario);
+
+SET @sqlErrorUsuario = IF(
+    EXISTS(SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'terror' AND CONSTRAINT_NAME = 'FK_TERROR_ConsecutivoUsuario'),
+    'SELECT 1',
+    'ALTER TABLE terror ADD CONSTRAINT FK_TERROR_ConsecutivoUsuario FOREIGN KEY (ConsecutivoUsuario) REFERENCES tusuario(Consecutivo)'
+);
+PREPARE stmtErrorUsuario FROM @sqlErrorUsuario;
+EXECUTE stmtErrorUsuario;
+DEALLOCATE PREPARE stmtErrorUsuario;
+
+-- ===================================================================
+-- Kath's Kitchen - Pedidos de catering
+-- Requiere los bloques Menu de catering y Carrito.
+-- Este bloque no elimina pedidos existentes.
+-- ===================================================================
+USE kathskitchen_bd;
+
+CREATE TABLE IF NOT EXISTS testadopedido (
+    Consecutivo INT NOT NULL AUTO_INCREMENT,
+    NombreEstado VARCHAR(50) NOT NULL,
+    PRIMARY KEY (Consecutivo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT IGNORE INTO testadopedido(Consecutivo, NombreEstado)
+VALUES (1, 'Pendiente'), (2, 'Confirmado'), (3, 'Entregado'), (4, 'Cancelado');
+
+CREATE TABLE IF NOT EXISTS tpedido (
+    Consecutivo INT NOT NULL AUTO_INCREMENT,
+    ConsecutivoUsuario INT NOT NULL,
+    ConsecutivoEstado INT NOT NULL,
+    FechaPedido DATETIME NOT NULL,
+    FechaEvento DATETIME NOT NULL,
+    Direccion VARCHAR(250) NOT NULL,
+    Telefono VARCHAR(20) NOT NULL,
+    Notas VARCHAR(500) NOT NULL DEFAULT '',
+    Total DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (Consecutivo),
+    KEY ix_pedido_fechaevento (FechaEvento),
+    CONSTRAINT fk_pedido_usuario FOREIGN KEY (ConsecutivoUsuario) REFERENCES tusuario(Consecutivo),
+    CONSTRAINT fk_pedido_estado FOREIGN KEY (ConsecutivoEstado) REFERENCES testadopedido(Consecutivo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS tdetallepedido (
+    Consecutivo INT NOT NULL AUTO_INCREMENT,
+    ConsecutivoPedido INT NOT NULL,
+    ConsecutivoPlato INT NOT NULL,
+    Cantidad INT NOT NULL,
+    PrecioUnitario DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (Consecutivo),
+    UNIQUE KEY uq_detalle_pedido_plato (ConsecutivoPedido, ConsecutivoPlato),
+    CONSTRAINT fk_detalle_pedido FOREIGN KEY (ConsecutivoPedido) REFERENCES tpedido(Consecutivo),
+    CONSTRAINT fk_detalle_plato FOREIGN KEY (ConsecutivoPlato) REFERENCES tmenu(Consecutivo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+DROP PROCEDURE IF EXISTS spRegistrarPedido;
+DROP PROCEDURE IF EXISTS spConsultarPedidos;
+DROP PROCEDURE IF EXISTS spConsultarDetallePedido;
+DROP PROCEDURE IF EXISTS spConsultarEstadosPedido;
+DROP PROCEDURE IF EXISTS spActualizarEstadoPedido;
+DROP PROCEDURE IF EXISTS spConsultarResumenAdmin;
+DROP PROCEDURE IF EXISTS spConsultarVentasMensuales;
+
+DELIMITER ;;
+
+CREATE PROCEDURE spRegistrarPedido(
+    pUsuario INT,
+    pFechaEvento DATETIME,
+    pDireccion VARCHAR(250),
+    pTelefono VARCHAR(20),
+    pNotas VARCHAR(500)
+)
+BEGIN
+    DECLARE vLineas INT DEFAULT 0;
+    DECLARE vPedido INT DEFAULT NULL;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT COUNT(*) INTO vLineas FROM tcarrito WHERE ConsecutivoUsuario = pUsuario;
+    IF vLineas = 0 OR pFechaEvento IS NULL OR pFechaEvento <= NOW() THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Carrito vacio o fecha de evento no valida';
+    END IF;
+
+    UPDATE tmenu P INNER JOIN tcarrito C ON C.ConsecutivoPlato = P.Consecutivo
+    SET P.Inventario = P.Inventario - C.Cantidad
+    WHERE C.ConsecutivoUsuario = pUsuario AND P.Disponible = true AND P.Inventario >= C.Cantidad;
+    IF ROW_COUNT() <> vLineas THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Plato no disponible o cantidad fuera del inventario';
+    END IF;
+
+    INSERT INTO tpedido(ConsecutivoUsuario, ConsecutivoEstado, FechaPedido, FechaEvento, Direccion, Telefono, Notas, Total)
+    SELECT pUsuario, 1, NOW(), pFechaEvento, pDireccion, pTelefono, IFNULL(pNotas, ''), SUM(C.Cantidad * P.Precio)
+    FROM tcarrito C INNER JOIN tmenu P ON P.Consecutivo = C.ConsecutivoPlato
+    WHERE C.ConsecutivoUsuario = pUsuario;
+    SET vPedido = LAST_INSERT_ID();
+
+    INSERT INTO tdetallepedido(ConsecutivoPedido, ConsecutivoPlato, Cantidad, PrecioUnitario)
+    SELECT vPedido, C.ConsecutivoPlato, C.Cantidad, P.Precio
+    FROM tcarrito C INNER JOIN tmenu P ON P.Consecutivo = C.ConsecutivoPlato
+    WHERE C.ConsecutivoUsuario = pUsuario;
+
+    DELETE FROM tcarrito WHERE ConsecutivoUsuario = pUsuario;
+    COMMIT;
+    SELECT vPedido AS ConsecutivoPedido;
+END ;;
+
+CREATE PROCEDURE spConsultarPedidos(pConsecutivo INT, pUsuario INT)
+BEGIN
+    SELECT P.Consecutivo, P.ConsecutivoUsuario, P.FechaPedido, P.FechaEvento, P.Direccion,
+        P.Telefono, P.Notas, P.Total, P.ConsecutivoEstado, E.NombreEstado,
+        U.Nombre, U.CorreoElectronico,
+        (SELECT SUM(D.Cantidad) FROM tdetallepedido D WHERE D.ConsecutivoPedido = P.Consecutivo) AS Presentaciones
+    FROM tpedido P
+    INNER JOIN testadopedido E ON E.Consecutivo = P.ConsecutivoEstado
+    INNER JOIN tusuario U ON U.Consecutivo = P.ConsecutivoUsuario
+    WHERE (pConsecutivo = 0 OR P.Consecutivo = pConsecutivo)
+        AND (pUsuario = 0 OR P.ConsecutivoUsuario = pUsuario)
+    ORDER BY P.Consecutivo DESC;
+END ;;
+
+CREATE PROCEDURE spConsultarDetallePedido(pPedido INT)
+BEGIN
+    SELECT D.ConsecutivoPlato, M.Nombre, M.Imagen, D.Cantidad, D.PrecioUnitario,
+        D.Cantidad * D.PrecioUnitario AS Subtotal
+    FROM tdetallepedido D INNER JOIN tmenu M ON M.Consecutivo = D.ConsecutivoPlato
+    WHERE D.ConsecutivoPedido = pPedido
+    ORDER BY D.Consecutivo;
+END ;;
+
+CREATE PROCEDURE spConsultarEstadosPedido()
+BEGIN
+    SELECT Consecutivo, NombreEstado FROM testadopedido ORDER BY Consecutivo;
+END ;;
+
+CREATE PROCEDURE spActualizarEstadoPedido(pPedido INT, pEstado INT, pUsuario INT)
+BEGIN
+    DECLARE vEstado INT DEFAULT NULL;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT ConsecutivoEstado INTO vEstado FROM tpedido
+    WHERE Consecutivo = pPedido AND (pUsuario = 0 OR ConsecutivoUsuario = pUsuario)
+    FOR UPDATE;
+
+    IF vEstado IS NULL OR vEstado IN (3, 4) OR vEstado = pEstado
+        OR (pUsuario <> 0 AND (vEstado <> 1 OR pEstado <> 4)) THEN
+        ROLLBACK;
+        SELECT false AS Actualizado;
+    ELSE
+        UPDATE tpedido SET ConsecutivoEstado = pEstado WHERE Consecutivo = pPedido;
+        IF pEstado = 4 THEN
+            UPDATE tmenu M INNER JOIN tdetallepedido D ON D.ConsecutivoPlato = M.Consecutivo
+            SET M.Inventario = M.Inventario + D.Cantidad
+            WHERE D.ConsecutivoPedido = pPedido;
+        END IF;
+        COMMIT;
+        SELECT true AS Actualizado;
+    END IF;
+END ;;
+
+CREATE PROCEDURE spConsultarResumenAdmin()
+BEGIN
+    SELECT
+        (SELECT COUNT(*) FROM tpedido WHERE ConsecutivoEstado = 1) AS PedidosPendientes,
+        (SELECT COUNT(*) FROM tpedido WHERE ConsecutivoEstado IN (1, 2)
+            AND FechaEvento BETWEEN NOW() AND NOW() + INTERVAL 7 DAY) AS EventosSemana,
+        (SELECT IFNULL(SUM(Total), 0) FROM tpedido WHERE ConsecutivoEstado <> 4
+            AND FechaPedido >= DATE_FORMAT(NOW(), '%Y-%m-01')) AS VentasMes,
+        (SELECT COUNT(*) FROM tmenu WHERE Disponible = true AND Inventario <= 3) AS PlatosInventarioBajo;
+END ;;
+
+CREATE PROCEDURE spConsultarVentasMensuales()
+BEGIN
+    SELECT DATE_FORMAT(FechaPedido, '%Y-%m') AS Mes, COUNT(*) AS Pedidos, SUM(Total) AS Ventas
+    FROM tpedido
+    WHERE ConsecutivoEstado <> 4
+        AND FechaPedido >= DATE_FORMAT(NOW() - INTERVAL 5 MONTH, '%Y-%m-01')
+    GROUP BY DATE_FORMAT(FechaPedido, '%Y-%m')
+    ORDER BY Mes;
+END ;;
+
+DELIMITER ;
+
+-- ===================================================================
+-- Kath's Kitchen - Datos iniciales
+-- Administrador: identificacion admin, contrasena Admin123
+-- Solo inserta si no existen; no modifica registros actuales.
+-- ===================================================================
+USE kathskitchen_bd;
+
+INSERT INTO tusuario(Identificacion, Nombre, CorreoElectronico, Contrasenna, Estado, ConsecutivoRol)
+SELECT 'admin', 'ADMINISTRADOR KATHS KITCHEN', 'admin@example.com', 'Admin123', 1, 2 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM tusuario WHERE Identificacion = 'admin' OR CorreoElectronico = 'admin@example.com');
+
+INSERT INTO tmenu(Nombre, Porciones, Inventario, Precio, Descripcion, Disponible, Imagen)
+SELECT X.Nombre, X.Porciones, X.Inventario, X.Precio, X.Descripcion, true, X.Imagen
+FROM (
+    SELECT 'Mini hamburguesas de res' AS Nombre, 20 AS Porciones, 6 AS Inventario, 35000.00 AS Precio,
+        'Bandeja de 20 mini hamburguesas con queso cheddar, lechuga, tomate y salsa de la casa.' AS Descripcion, '../assets/images/menu/1.jpg' AS Imagen
+    UNION ALL SELECT 'Pizza artesanal de pollo BBQ', 8, 10, 14000.00,
+        'Pizza familiar de masa delgada con pollo en salsa BBQ, cebolla morada y culantro.', '../assets/images/menu/2.jpg'
+    UNION ALL SELECT 'Sándwiches de pollo crujiente', 12, 8, 24000.00,
+        'Doce sándwiches de pollo empanizado con ensalada de repollo y aderezo cremoso.', '../assets/images/menu/3.jpg'
+    UNION ALL SELECT 'Lomito con ensalada y vegetales', 10, 5, 42000.00,
+        'Lomito a la parrilla en tiras con ensalada verde, vegetales salteados y salsa chimichurri.', '../assets/images/menu/4.jpg'
+    UNION ALL SELECT 'Donas glaseadas surtidas', 24, 12, 15000.00,
+        'Caja de 24 donas con glaseado de chocolate, vainilla y confites de colores.', '../assets/images/menu/5.jpg'
+    UNION ALL SELECT 'Pizza margarita', 8, 10, 12500.00,
+        'Pizza familiar con salsa de tomate, mozzarella fresca, albahaca y aceite de oliva.', '../assets/images/menu/6.jpg'
+) X
+WHERE NOT EXISTS (SELECT 1 FROM tmenu);
