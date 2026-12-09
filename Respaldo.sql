@@ -1,5 +1,3 @@
-
-
 CREATE DATABASE  IF NOT EXISTS `kathskitchen_bd` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */;
 USE `kathskitchen_bd`;
 --
@@ -502,6 +500,7 @@ DELIMITER ;
 -- ===================================================================
 USE kathskitchen_bd;
 
+SET SQL_SAFE_UPDATES = 0;
 UPDATE terror SET ConsecutivoUsuario = NULL
 WHERE ConsecutivoUsuario NOT IN (SELECT Consecutivo FROM tusuario);
 
