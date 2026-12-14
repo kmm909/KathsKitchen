@@ -320,6 +320,35 @@
                <button class="filtbtn" data-f="desserts">Desserts</button>
                <button class="filtbtn" data-f="pasta">Pasta</button>
             </div>
+            <!-- Filtros del catálogo -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <input type="text" id="menuSearchInput"
+               class="form-control"
+               placeholder="Buscar producto...">
+    </div>
+
+    <div class="col-md-4">
+        <select id="menuPriceFilter" class="form-select">
+            <option value="0-10">Hasta $10</option>
+<option value="10-15">De $10 a $15</option>
+<option value="15+">Más de $15</option>
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <select id="menuAvailabilityFilter" class="form-select">
+            <option value="all">Todos los productos</option>
+            <option value="available">Disponibles</option>
+            <option value="unavailable">No disponibles</option>
+        </select>
+    </div>
+</div>
+
+<p id="menuResultsCount"></p>
+<p id="menuNoResults" style="display:none;">
+    No se encontraron productos.
+</p>
             <div class="row g-4" id="mgrid">
                <!-- CARD 1: Burgers -->
                <div class="col-sm-6 col-lg-4 mwrap" data-c="burgers" data-aos="fade-up">
@@ -354,6 +383,7 @@
                <!-- CARD 2: Pizza -->
                <div class="col-sm-6 col-lg-4 mwrap" data-c="pizza" data-aos="fade-up" data-aos-delay="80">
                   <div class="mcard"
+     data-available="true"
                      data-img="img/menu/2.jpg"
                      data-title="Margherita Royale"
                      data-cat="Pizza"
@@ -1224,6 +1254,8 @@
       <script src="js/swiper-bundle.min.js"></script>
       <!-- CounterUp -->
       <script src="js/jquery.magnific-popup.min.js"></script>
+      <!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
       <!-- Main js -->
       <script src="js/main.js"></script>
    </body>

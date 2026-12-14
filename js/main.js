@@ -113,40 +113,71 @@ $(document).ready(function() {
 	});	
 });
 
+    var activeMenuCategory = 'all';
 
-function filterMenu(cat) {
-    // sync filter buttons
-    document.querySelectorAll('.filtbtn').forEach(function(b) {
-        b.classList.toggle('active', b.getAttribute('data-f') === cat);
+function applyMenuFilters() {
+    var searchTerm = (document.getElementById('menuSearchInput')?.value || '').trim().toLowerCase();
+    var priceRange = document.getElementById('menuPriceFilter')?.value || 'all';
+    var availability = document.getElementById('menuAvailabilityFilter')?.value || 'all';
+    var visibleCount = 0;
+
+    document.querySelectorAll('.mwrap').forEach(function(wrap) {
+        var card = wrap.querySelector('.mcard');
+        if (!card) return;
+
+        var category = wrap.getAttribute('data-c');
+        var title = (card.getAttribute('data-title') || '').toLowerCase();
+        var tags = (card.getAttribute('data-tags') || '').toLowerCase();
+        var price = parseFloat((card.getAttribute('data-price') || '').replace(/[^0-9.]/g, '')) || 0;
+        var isAvailable = card.getAttribute('data-available') !== 'false';
+
+        var matchesCategory = activeMenuCategory === 'all' || category === activeMenuCategory;
+        var matchesSearch = !searchTerm || title.includes(searchTerm) || tags.includes(searchTerm);
+
+        var matchesPrice = priceRange === 'all' ||
+            (priceRange === '0-10' && price <= 10) ||
+            (priceRange === '10-15' && price > 10 && price <= 15) ||
+            (priceRange === '15+' && price > 15);
+
+        var matchesAvailability = availability === 'all' ||
+            (availability === 'available' && isAvailable) ||
+            (availability === 'unavailable' && !isAvailable);
+
+        var show = matchesCategory && matchesSearch && matchesPrice && matchesAvailability;
+
+        wrap.classList.toggle('gone', !show);
+        if (show) visibleCount++;
     });
-    // sync category cards
-    document.querySelectorAll('.catcard').forEach(function(c) {
-        c.classList.toggle('active', c.getAttribute('data-filter') === cat);
-    });
-    // show/hide menu cards
-    document.querySelectorAll('.mwrap').forEach(function(w) {
-        var c = w.getAttribute('data-c');
-        if (cat === 'all' || c === cat) {
-            w.classList.remove('gone');
-            w.style.opacity = '0';
-            w.style.transform = 'translateY(16px)';
-            setTimeout(function() {
-                w.style.transition = 'opacity .38s,transform .38s';
-                w.style.opacity = '1';
-                w.style.transform = 'translateY(0)';
-            }, 60);
-        } else {
-            w.classList.add('gone');
-        }
-    });
+
+    var noResults = document.getElementById('menuNoResults');
+    var count = document.getElementById('menuResultsCount');
+
+    if (noResults) noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+    if (count) count.textContent = visibleCount + ' productos encontrados';
 }
 
-// Filter buttons
-document.querySelectorAll('.filtbtn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-        filterMenu(this.getAttribute('data-f'));
+function filterMenu(cat) {
+    activeMenuCategory = cat || 'all';
+
+    document.querySelectorAll('.filtbtn').forEach(function(button) {
+        button.classList.toggle('active', button.getAttribute('data-f') === activeMenuCategory);
     });
+
+    applyMenuFilters();
+}
+
+['menuSearchInput', 'menuPriceFilter', 'menuAvailabilityFilter'].forEach(function(id) {
+    var control = document.getElementById(id);
+
+    if (control) {
+        control.addEventListener(
+            id === 'menuSearchInput' ? 'input' : 'change',
+            applyMenuFilters
+        );
+    }
 });
+
+applyMenuFilters();
 
 // Category section cards â†’ scroll + filter
 document.querySelectorAll('.catcard').forEach(function(card) {
@@ -259,12 +290,28 @@ document.getElementById('mpMinus').addEventListener('click', function() {
 });
 
 // Add to cart button
+
 document.getElementById('mpAddCart').addEventListener('click', function() {
-    var cnt = parseInt(document.getElementById('cartCount').textContent) + mpQty;
-    document.getElementById('cartCount').textContent = cnt;
-    this.innerHTML = '<i class="fas fa-check"></i> Added to Cart!';
-    this.style.background = 'linear-gradient(135deg,var(--green),#1a4a35)';
+    var cartCount = document.getElementById('cartCount');
+
+    if (cartCount) {
+        var count = parseInt(cartCount.textContent) || 0;
+        cartCount.textContent = count + mpQty;
+    }
+
     var self = this;
+
+    Swal.fire({
+        title: '¡Producto agregado!',
+        text: 'El producto se agregó correctamente al carrito.',
+        icon: 'success',
+        confirmButtonText: 'Aceptar',
+        confirmButtonColor: '#d9231f'
+    });
+
+    this.innerHTML = '<i class="fas fa-check"></i> ¡Agregado!';
+    this.style.background = 'linear-gradient(135deg,var(--green),#1a4a35)';
+
     setTimeout(function() {
         closeMenuPop();
         self.innerHTML = '<i class="fas fa-shopping-cart"></i> Add to Cart';
@@ -273,39 +320,49 @@ document.getElementById('mpAddCart').addEventListener('click', function() {
 });
 
 
+
 document.getElementById('resBtn').addEventListener('click', function() {
     var btn = this;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Booking...';
+
     btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Booking...';
+
     setTimeout(function() {
         btn.innerHTML = '<i class="fas fa-calendar-check"></i> Confirm Reservation';
         btn.disabled = false;
-        var ok = document.getElementById('resOk');
-        ok.style.display = 'block';
-        ok.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest'
+
+        Swal.fire({
+            title: '¡Solicitud recibida!',
+            text: 'Tu solicitud de reserva fue procesada correctamente.',
+            icon: 'success',
+            confirmButtonText: 'Aceptar',
+            confirmButtonColor: '#d9231f'
         });
     }, 1500);
 });
+
+
 
 
 document.getElementById('ctcBtn').addEventListener('click', function() {
     var btn = this;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
     btn.disabled = true;
+
     setTimeout(function() {
-        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar mensaje';
         btn.disabled = false;
-        var ok = document.getElementById('ctcOk');
-        ok.style.display = 'block';
-        ok.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest'
+
+        Swal.fire({
+            title: '¡Mensaje enviado!',
+            text: 'Gracias por comunicarte con Kath’s Kitchen. Hemos recibido tu mensaje.',
+            icon: 'success',
+            confirmButtonText: 'Aceptar',
+            confirmButtonColor: '#d9231f'
         });
     }, 1500);
 });
-
 
 var galPop = document.getElementById('galPop');
 var galData = [];
