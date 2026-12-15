@@ -27,13 +27,13 @@
          ============================================================ -->
       <div id="topbar">
          <div class="container">
-            <div class="d-flex justify-content-between align-platillos-center flex-wrap gap-2">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                <div class="top-contact d-flex flex-wrap">
                   <span><i class="fas fa-phone-alt"></i>+506 2222-4587</span>
 <span><i class="fas fa-envelope"></i>info@kathskitchen.com</span>
 <span><i class="fas fa-map-marker-alt"></i>San José, Costa Rica</span>
                </div>
-               <div class="d-flex align-platillos-center gap-3">
+               <div class="d-flex align-items-center gap-3">
                   <span class="ttag"><i class="fas fa-fire me-1"></i>Servicio y sabor en cada momento</span>
                   <div class="tsoc">
                      <a href="#"><i class="fab fa-facebook-f"></i></a>
@@ -73,7 +73,7 @@
                   
                   <li class="nav-item"><a class="nav-link" href="#contact-section">Contacto</a></li>
                </ul>
-               <div class="d-flex align-platillos-center gap-1">
+               <div class="d-flex align-items-center gap-1">
                   
                   
                  <a href="View/Inicio/login.php" class="nav-link nav-cta"><i class="fas fa-user me-1"></i>Iniciar sesión</a>
@@ -93,7 +93,7 @@
          <div class="hs hs2"></div>
          <div class="hbgtxt">SABOR</div>
          <div class="container">
-            <div class="row align-platillos-center g-5" style="min-height:88vh;">
+            <div class="row align-items-center g-5" style="min-height:88vh;">
                <div class="col-lg-6">
                   <div class="hbadge">
                      <div class="hbi"><i class="fas fa-star"></i></div>
@@ -165,7 +165,7 @@
       <!-- ABOUT -->
       <section id="about">
          <div class="container">
-            <div class="row align-platillos-center g-5">
+            <div class="row align-items-center g-5">
                <div class="col-lg-5" data-aos="fade-right">
                   <div class="astack">
                      <div class="aexp"><span class="anum">12+</span><small>Años de<br/>Excelencia</small></div>
@@ -511,7 +511,7 @@
          </div>
          <div class="fbot">
             <div class="container">
-               <div class="d-flex justify-content-between align-platillos-center flex-wrap gap-2">
+               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                   <p>&copy 2026 <span>Kath's Kitchen</span>. Todos los derechos reservados.<a target="_blank" class="mx-0 fw-bold text-success" href="https://bestwpware.com/">Kath's Kitchen</a>. Hecho con <span><i class="fas fa-heart"></i></span>  <br> <a target="_blank" class="mx-0 fw-bold text-success" href="https://themewagon.com"></a></p>
                   <div><a href="#">Privacidad</a><a href="#">Términos</a><a href="#">Cookies</a></div>
                </div>

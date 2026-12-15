@@ -51,56 +51,6 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a) {
 });
 
 
-var searchOv = document.getElementById('searchOv');
-
-document.getElementById('navSearchBtn').addEventListener('click', function() {
-    searchOv.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    setTimeout(function() {
-        document.getElementById('searchInput').focus();
-    }, 220);
-});
-
-document.getElementById('searchClose').addEventListener('click', closeSearch);
-
-// Close when clicking backdrop
-searchOv.addEventListener('click', function(e) {
-    if (e.target === searchOv) closeSearch();
-});
-
-function closeSearch() {
-    searchOv.classList.remove('open');
-    document.body.style.overflow = '';
-}
-
-// Category buttons inside search box
-document.querySelectorAll('.sovcat').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-        document.querySelectorAll('.sovcat').forEach(function(b) {
-            b.classList.remove('active');
-        });
-        this.classList.add('active');
-        var f = this.getAttribute('data-cat');
-        closeSearch();
-        setTimeout(function() {
-            filterMenu(f);
-            document.getElementById('menu').scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }, 300);
-    });
-});
-
-// Trending tags fill the search input
-document.querySelectorAll('.sovtrend .ttag').forEach(function(t) {
-    t.addEventListener('click', function() {
-        document.getElementById('searchInput').value = this.textContent.trim();
-        document.getElementById('searchInput').focus();
-    });
-});
-
-
 $(document).ready(function() {
 	$('.magnific_popup').magnificPopup({
 	  disableOn: 700,
@@ -321,29 +271,6 @@ document.getElementById('mpAddCart').addEventListener('click', function() {
 
 
 
-document.getElementById('resBtn').addEventListener('click', function() {
-    var btn = this;
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Booking...';
-
-    setTimeout(function() {
-        btn.innerHTML = '<i class="fas fa-calendar-check"></i> Confirm Reservation';
-        btn.disabled = false;
-
-        Swal.fire({
-            title: '¡Solicitud recibida!',
-            text: 'Tu solicitud de reserva fue procesada correctamente.',
-            icon: 'success',
-            confirmButtonText: 'Aceptar',
-            confirmButtonColor: '#d9231f'
-        });
-    }, 1500);
-});
-
-
-
-
 document.getElementById('ctcBtn').addEventListener('click', function() {
     var btn = this;
 
@@ -409,7 +336,6 @@ document.getElementById('gpNext').addEventListener('click', function() {
 /*  ESC key closes everything */
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
-        closeSearch();
         closeMenuPop();
         closeGal();
         if (typeof $.magnificPopup !== 'undefined') $.magnificPopup.close();
@@ -439,46 +365,6 @@ new Swiper('.tesSwiper', {
     }
 });
 
-
-var cH = 8,
-    cM = 45,
-    cS = 30;
-setInterval(function() {
-    cS--;
-    if (cS < 0) {
-        cS = 59;
-        cM--;
-    }
-    if (cM < 0) {
-        cM = 59;
-        cH--;
-    }
-    if (cH < 0) {
-        cH = 8;
-        cM = 45;
-        cS = 30;
-    }
-    document.getElementById('cdH').textContent = String(cH).padStart(2, '0');
-    document.getElementById('cdM').textContent = String(cM).padStart(2, '0');
-    document.getElementById('cdS').textContent = String(cS).padStart(2, '0');
-}, 1000);
-
-/* â”€â”€ NEWSLETTER â”€â”€ */
-document.getElementById('nlBtn').addEventListener('click', function() {
-    var email = document.getElementById('nlEmail').value;
-    if (email && email.includes('@')) {
-        var btn = this;
-        btn.textContent = 'âœ“ Subscribed!';
-        btn.style.background = '#4ade80';
-        btn.style.color = '#222';
-        document.getElementById('nlEmail').value = '';
-        setTimeout(function() {
-            btn.textContent = 'Subscribe';
-            btn.style.background = '';
-            btn.style.color = '';
-        }, 3000);
-    }
-});
 
 /*  NUMBER COUNTER ANIMATION*/
 var numAnimated = false;
