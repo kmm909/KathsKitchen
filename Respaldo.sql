@@ -77,7 +77,7 @@ CREATE TABLE `tusuario` (
   `Identificacion` varchar(20) NOT NULL,
   `Nombre` varchar(250) NOT NULL,
   `CorreoElectronico` varchar(100) NOT NULL,
-  `Contrasenna` varchar(15) NOT NULL,
+  `Contrasenna` varchar(255) NOT NULL,
   `Estado` bit(1) NOT NULL,
   `ConsecutivoRol` int(11) NOT NULL,
   PRIMARY KEY (`Consecutivo`),
@@ -109,20 +109,15 @@ CREATE TABLE `tusuario` (
 DELIMITER ;;
 CREATE PROCEDURE `spActualizarContrasenna`(
 	pConsecutivo 		int,
-	pContrasenna		varchar(15),
-    pContrasennaActual	varchar(15)
+	pContrasenna		varchar(255)
 )
 BEGIN
 
-	IF(pContrasennaActual = '') THEN
-		SET pContrasennaActual = NULL;
-	END IF;
-
+	-- La contrasena actual se verifica en PHP (password_verify) antes de llamar este procedimiento.
 	UPDATE 	tusuario
     SET 	Contrasenna = pContrasenna
-    WHERE	Consecutivo	= pConsecutivo
-		AND Contrasenna = IFNULL(pContrasennaActual,Contrasenna);
-        
+    WHERE	Consecutivo	= pConsecutivo;
+
 	SELECT ROW_COUNT() > 0 AS 'Actualizado';
 
 END ;;
@@ -168,18 +163,17 @@ DELIMITER ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
 CREATE PROCEDURE `spIniciarSesionUsuario`(
-	pIdentificacion 	varchar(20),
-	pContrasenna		varchar(15)
+	pIdentificacion 	varchar(20)
 )
 BEGIN
 
-	SELECT 	U.Consecutivo,Identificacion,Nombre,CorreoElectronico,Estado,ConsecutivoRol,R.NombreRol
+	-- La contrasena (hash) se devuelve para verificarla en PHP con password_verify.
+	SELECT 	U.Consecutivo,Identificacion,Nombre,CorreoElectronico,Contrasenna,Estado,ConsecutivoRol,R.NombreRol
 	FROM	tusuario U
     INNER JOIN trol R ON U.ConsecutivoRol = R.Consecutivo
 	WHERE 	Identificacion = pIdentificacion
-		AND Contrasenna = pContrasenna
         AND Estado = 1;
-    
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -226,7 +220,7 @@ CREATE PROCEDURE `spRegistrarUsuario`(
 	pIdentificacion 	varchar(20),
 	pNombre				varchar(250),
 	pCorreoElectronico	varchar(100),
-	pContrasenna		varchar(15)
+	pContrasenna		varchar(255)
 )
 BEGIN
 
@@ -695,13 +689,13 @@ DELIMITER ;
 
 -- ===================================================================
 -- Kath's Kitchen - Datos iniciales
--- Administrador: identificacion admin, contrasena Admin123
+-- Administrador: identificacion admin, contrasena Admin123 (almacenada como hash bcrypt)
 -- Solo inserta si no existen; no modifica registros actuales.
 -- ===================================================================
 USE kathskitchen_bd;
 
 INSERT INTO tusuario(Identificacion, Nombre, CorreoElectronico, Contrasenna, Estado, ConsecutivoRol)
-SELECT 'admin', 'ADMINISTRADOR KATHS KITCHEN', 'admin@example.com', 'Admin123', 1, 2 FROM DUAL
+SELECT 'admin', 'ADMINISTRADOR KATHS KITCHEN', 'admin@example.com', '$2y$10$g/h.OAbQNl33OiZmQQaFZOmwT4.HCbgiVVYVTF.emUP/0gCa/PiEi', 1, 2 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM tusuario WHERE Identificacion = 'admin' OR CorreoElectronico = 'admin@example.com');
 
 INSERT INTO tmenu(Nombre, Porciones, Inventario, Precio, Descripcion, Disponible, Imagen)
@@ -721,3 +715,22 @@ FROM (
         'Pizza familiar con salsa de tomate, mozzarella fresca, albahaca y aceite de oliva.', '../assets/images/menu/6.jpg'
 ) X
 WHERE NOT EXISTS (SELECT 1 FROM tmenu);
+
+-- ===================================================================
+-- Seguridad: consultar el hash de la contrasena para verificarlo en PHP.
+-- Se usa en el cambio de contrasena (password_verify de la contrasena actual).
+-- ===================================================================
+DROP PROCEDURE IF EXISTS spConsultarContrasennaUsuario;
+
+DELIMITER ;;
+CREATE PROCEDURE spConsultarContrasennaUsuario(
+	pConsecutivo	int
+)
+BEGIN
+
+	SELECT	Contrasenna
+	FROM	tusuario
+	WHERE	Consecutivo = pConsecutivo;
+
+END ;;
+DELIMITER ;
