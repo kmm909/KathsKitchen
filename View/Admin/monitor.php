@@ -62,18 +62,14 @@ $panel = ConsultarPanelAdmin();
                     <section class="card p-4 h-100">
                         <h2 class="card-title mb-1">Ventas de los últimos 6 meses</h2>
                         <p class="menu-table-note">Total en colones de los pedidos no cancelados, por mes en que se registraron.</p>
-                        <?php $ventaMaxima = max(array_column($panel['grafico'], 'ventas')) ?: 1; ?>
-                        <ul class="list-unstyled ventas-mensuales mb-0">
-                            <?php foreach ($panel['grafico'] as $mes) { $porcentaje = round($mes['ventas'] / $ventaMaxima * 100); ?>
-                                <li>
-                                    <span class="ventas-mes"><?php echo $mes['mes']; ?></span>
-                                    <div class="progress" role="progressbar" aria-label="Ventas de <?php echo $mes['mes']; ?>" aria-valuenow="<?php echo $porcentaje; ?>" aria-valuemin="0" aria-valuemax="100" aria-valuetext="<?php echo FormatearMonto($mes['ventas']); ?>">
-                                        <div class="progress-bar" style="width: <?php echo $porcentaje; ?>%"></div>
-                                    </div>
-                                    <span class="ventas-monto"><?php echo FormatearMonto($mes['ventas']); ?></span>
-                                </li>
-                            <?php } ?>
-                        </ul>
+                        <?php
+                            $etiquetasVentas = array_values(array_map(function ($mes) { return $mes['mes']; }, $panel['grafico']));
+                            $valoresVentas = array_values(array_map(function ($mes) { return (float) $mes['ventas']; }, $panel['grafico']));
+                        ?>
+                        <div class="ventas-grafico-contenedor" style="position: relative; height: 300px;">
+                            <canvas id="graficoVentas"></canvas>
+                        </div>
+                        <script id="datosVentas" type="application/json"><?php echo json_encode(['etiquetas' => $etiquetasVentas, 'valores' => $valoresVentas], JSON_UNESCAPED_UNICODE); ?></script>
                     </section>
                 </div>
                 <div class="col-12 col-xl-4">
@@ -102,5 +98,44 @@ $panel = ConsultarPanelAdmin();
         <?php MostrarFooter(); ?>
     </div>
     <?php IncludeJS(); ?>
+    <?php if ($panel !== null) { ?>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script>
+        (function () {
+            const nodoDatos = document.getElementById('datosVentas');
+            const lienzo = document.getElementById('graficoVentas');
+            if (!nodoDatos || !lienzo || typeof Chart === 'undefined') return;
+
+            const datos = JSON.parse(nodoDatos.textContent);
+            const colones = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 });
+            const colorMarca = (getComputedStyle(document.body).getPropertyValue('--color-primario') || '#3b493c').trim() || '#3b493c';
+
+            new Chart(lienzo.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: datos.etiquetas,
+                    datasets: [{
+                        label: 'Ventas del mes',
+                        data: datos.valores,
+                        backgroundColor: colorMarca,
+                        borderRadius: 8,
+                        maxBarThickness: 64
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: function (contexto) { return colones.format(contexto.raw); } } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { callback: function (valor) { return colones.format(valor); } } }
+                    }
+                }
+            });
+        })();
+    </script>
+    <?php } ?>
 </body>
 </html>

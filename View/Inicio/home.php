@@ -37,6 +37,11 @@
                         <i class="bi bi-search input-icon"></i>
                         <input type="search" id="txtBuscarPlato" class="login-input" placeholder="Buscar plato" aria-label="Buscar plato">
                     </div>
+                    <select id="selDisponibilidad" class="form-select" aria-label="Filtrar por disponibilidad">
+                        <option value="todos">Todos</option>
+                        <option value="disponibles">Disponibles</option>
+                        <option value="agotados">Agotados</option>
+                    </select>
                     <select id="selOrdenPlatos" class="form-select" aria-label="Ordenar platos">
                         <option value="">Más recientes</option>
                         <option value="nombre">Nombre (A-Z)</option>
@@ -53,6 +58,7 @@
                     <div class="col-12 col-md-4 col-xl-3 plato-catalogo"
                         data-nombre="<?php echo htmlspecialchars(mb_strtolower($plato['Nombre']), ENT_QUOTES, 'UTF-8'); ?>"
                         data-precio="<?php echo (float) $plato['Precio']; ?>"
+                        data-disponible="<?php echo $plato['Inventario'] > 0 ? '1' : '0'; ?>"
                         data-orden="<?php echo $indice; ?>">
                         <div class="card h-100 shadow-sm card-plato <?php echo isset($carrito[$plato['Consecutivo']]) ? 'is-in-cart' : ''; ?>"
                             data-id="<?php echo $plato['Consecutivo']; ?>">

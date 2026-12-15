@@ -15,9 +15,26 @@ $(function () {
 
     // Pedir confirmación antes de cerrar sesión
     $('#formCerrarSesion').on('submit', function (evento) {
-        if (!window.confirm('¿Desea cerrar sesión?')) {
-            evento.preventDefault();
-        }
+        if ($(this).data('confirmado')) return;
+        evento.preventDefault();
+        var formulario = this;
+        Swal.fire({
+            text: '¿Desea cerrar sesión?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3b493c',
+            cancelButtonColor: '#85776a',
+            confirmButtonText: 'Cerrar sesión',
+            cancelButtonText: 'Cancelar'
+        }).then(function (resultado) {
+            if (resultado.isConfirmed) {
+                if ($(formulario).find('input[name="btnCerrarSesion"]').length === 0) {
+                    $('<input>', { type: 'hidden', name: 'btnCerrarSesion', value: '1' }).appendTo(formulario);
+                }
+                $(formulario).data('confirmado', true);
+                formulario.submit();
+            }
+        });
     });
 
 });

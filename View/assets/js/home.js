@@ -11,42 +11,80 @@ $(document).on('click', '.btn-agregar-carrito, .btn-quitar-carrito, .btn-cantida
     const esQuitar = boton.hasClass('btn-quitar-carrito');
     const esCantidad = boton.hasClass('btn-cantidad-carrito');
     const esVaciar = boton.hasClass('btn-vaciar-carrito');
-    if (esVaciar && !window.confirm('¿Deseas quitar todos los platos del carrito?')) return;
     const datos = {
         platoId: boton.attr('data-id'),
         action: esVaciar ? 'btnVaciarCarrito' : esQuitar ? 'btnQuitarPlatoCarrito' : esCantidad ? 'btnActualizarCantidad' : 'btnAgregarPlatoCarrito',
         tokenCarrito: $('#datosCarrito').attr('data-token')
     };
     if (esCantidad) datos.cantidad = boton.closest('tr').find('.cantidad-carrito').val();
+
+    if (esVaciar) {
+        Swal.fire({
+            text: '¿Deseas quitar todos los platos del carrito?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3b493c',
+            cancelButtonColor: '#85776a',
+            confirmButtonText: 'Aceptar',
+            cancelButtonText: 'Cancelar'
+        }).then(function (resultado) {
+            if (resultado.isConfirmed) EjecutarAccionCarrito(datos, boton);
+        });
+        return;
+    }
+
+    EjecutarAccionCarrito(datos, boton);
+});
+
+function EjecutarAccionCarrito(datos, boton) {
     boton.prop('disabled', true);
     $.ajax({
         url: '../../Controller/CarritoController.php',
         type: 'POST', dataType: 'json', data: datos,
         success: function (respuesta) {
             if (respuesta.success) location.reload();
-            else mostrarErrorCarrito(respuesta.mensaje);
+            else MostrarErrorCarrito(respuesta.mensaje);
         },
         error: function (xhr) {
-            mostrarErrorCarrito(xhr.responseJSON && xhr.responseJSON.mensaje ? xhr.responseJSON.mensaje : 'No se pudo actualizar el carrito. Intente nuevamente.');
+            MostrarErrorCarrito(xhr.responseJSON && xhr.responseJSON.mensaje ? xhr.responseJSON.mensaje : 'No se pudo actualizar el carrito. Intente nuevamente.');
         },
         complete: function () { boton.prop('disabled', false); }
     });
-});
-
-function mostrarErrorCarrito(mensaje) {
-    $('#mensajeCarrito').text(mensaje).removeClass('d-none');
 }
 
-$('#txtBuscarPlato').on('input', function () {
-    const texto = $(this).val().trim().toLowerCase();
-    let visibles = 0;
-    $('.plato-catalogo').each(function () {
-        const coincide = $(this).attr('data-nombre').includes(texto);
-        $(this).toggleClass('d-none', !coincide);
-        if (coincide) visibles++;
+function MostrarErrorCarrito(mensaje) {
+    Swal.fire({
+        text: mensaje,
+        icon: 'error',
+        confirmButtonColor: '#3b493c',
+        confirmButtonText: 'Aceptar'
     });
+}
+
+// ----- Filtros del catálogo: búsqueda por nombre + disponibilidad -----
+function AplicarFiltrosCatalogo() {
+    const texto = $('#txtBuscarPlato').val().trim().toLowerCase();
+    const disponibilidad = $('#selDisponibilidad').val();
+    let visibles = 0;
+
+    $('.plato-catalogo').each(function () {
+        const coincideNombre = $(this).attr('data-nombre').includes(texto);
+        const estaDisponible = $(this).attr('data-disponible') === '1';
+        const coincideDisponibilidad =
+            disponibilidad === 'todos' ||
+            (disponibilidad === 'disponibles' && estaDisponible) ||
+            (disponibilidad === 'agotados' && !estaDisponible);
+
+        const mostrar = coincideNombre && coincideDisponibilidad;
+        $(this).toggleClass('d-none', !mostrar);
+        if (mostrar) visibles++;
+    });
+
     $('#sinResultadosCatalogo').toggleClass('d-none', visibles > 0);
-});
+}
+
+$('#txtBuscarPlato').on('input', AplicarFiltrosCatalogo);
+$('#selDisponibilidad').on('change', AplicarFiltrosCatalogo);
 
 $('#selOrdenPlatos').on('change', function () {
     const orden = $(this).val();

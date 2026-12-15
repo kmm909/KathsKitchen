@@ -170,7 +170,6 @@ function IncludeMenuCSS()
     echo '
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
         <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     ';
 }
 
@@ -181,7 +180,6 @@ function IncludeMenuJS()
         <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
         <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
         <script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     ';
 }
 
@@ -193,18 +191,23 @@ function IncludeCSS()
         <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="../assets/libs/bootstrap/bootstrap.min.css">
         <link rel="stylesheet" href="../assets/libs/bootstrap-icons/bootstrap-icons.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
         <link rel="stylesheet" href="../assets/css/main.css?v=' . $versionCSS . '">
     ';
 }
 
 function IncludeJS()
 {
+    $rutaJs = $_SERVER['DOCUMENT_ROOT'] . '/KathsKitchen/View/assets/js/';
+    $versionDashboard = file_exists($rutaJs . 'dashboard.js') ? filemtime($rutaJs . 'dashboard.js') : time();
+    $versionAuth = file_exists($rutaJs . 'auth.js') ? filemtime($rutaJs . 'auth.js') : time();
     echo '
         <script src="../assets/libs/jquery/jquery-3.7.1.min.js"></script>
         <script src="../assets/libs/jquery-validation/jquery.validate.min.js"></script>
         <script src="../assets/libs/jquery-validation/localization/messages_es.min.js"></script>
         <script src="../assets/libs/bootstrap/bootstrap.bundle.min.js"></script>
-        <script src="../assets/js/dashboard.js"></script>
-        <script src="../assets/js/auth.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <script src="../assets/js/dashboard.js?v=' . $versionDashboard . '"></script>
+        <script src="../assets/js/auth.js?v=' . $versionAuth . '"></script>
     ';
 }

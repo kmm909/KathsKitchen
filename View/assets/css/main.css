@@ -382,9 +382,13 @@ a:focus-visible, button:focus-visible { outline: 3px solid #b87a4870; outline-of
 .detalle-pedido-datos dd { overflow-wrap: anywhere; }
 
 /* Calendario de eventos */
-.leyenda-calendario { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.leyenda-calendario { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; align-items: center; }
 .leyenda-calendario span { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; }
 .leyenda-calendario span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.filtros-calendario-titulo { font-size: 12px; font-weight: 600; color: #6c6256; margin-right: 4px; }
+.filtro-estado-item { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; cursor: pointer; user-select: none; transition: opacity .15s ease; }
+.filtro-estado-item input { cursor: pointer; margin: 0; }
+.filtro-estado-item:has(input:not(:checked)) { opacity: .4; }
 .calendario-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
 .calendario-titulo { margin: 0; font-family: var(--fuente-titulos); font-size: 22px; }
 .calendario-mes { table-layout: fixed; font-size: 13px; }

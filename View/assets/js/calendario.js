@@ -30,6 +30,13 @@ $(function () {
         DibujarCalendario();
     });
 
+    // Filtro por estado: al cambiar un checkbox se vuelve a dibujar el mes (sin recargar la página).
+    $('.filtro-estado').on('change', DibujarCalendario);
+
+    function EstadosActivos() {
+        return $('.filtro-estado:checked').map(function () { return this.value; }).get();
+    }
+
     function DibujarCalendario() {
         const anio = mesVisible.getFullYear();
         const mes = mesVisible.getMonth();
@@ -40,6 +47,8 @@ $(function () {
         let fila = $('<tr>');
 
         $('#tituloCalendario').text(nombresMes[mes] + ' ' + anio);
+
+        const estadosActivos = EstadosActivos();
 
         for (let i = 0; i < espaciosInicio; i++) {
             fila.append($('<td class="dia-vacio">'));
@@ -52,6 +61,7 @@ $(function () {
 
             $.each(eventos, function (indice, evento) {
                 if (evento.fecha !== fecha) return;
+                if (estadosActivos.indexOf(String(evento.estadoId)) === -1) return;
                 celda.append(CrearBotonEvento(evento, evento.hora + ' · #' + evento.id + ' ' + evento.cliente));
                 lista.append($('<li>').append(CrearBotonEvento(evento, dia + ' de ' + nombresMes[mes].toLowerCase() + ', ' + evento.hora + ' · #' + evento.id + ' ' + evento.cliente)));
             });

@@ -29,11 +29,20 @@ include_once $_SERVER['DOCUMENT_ROOT'] . '/KathsKitchen/Controller/PedidoControl
                     </div>
                     <h2 id="tituloCalendario" class="calendario-titulo" aria-live="polite"></h2>
                 </div>
-                <div class="leyenda-calendario" aria-label="Estados de los pedidos">
-                    <span class="estado-pedido-1">Pendiente</span>
-                    <span class="estado-pedido-2">Confirmado</span>
-                    <span class="estado-pedido-3">Entregado</span>
-                    <span class="estado-pedido-4">Cancelado</span>
+                <div class="leyenda-calendario filtros-calendario" aria-label="Filtrar eventos por estado">
+                    <span class="filtros-calendario-titulo">Filtrar por estado:</span>
+                    <label class="filtro-estado-item estado-pedido-1">
+                        <input type="checkbox" class="filtro-estado" value="1" checked> Pendiente
+                    </label>
+                    <label class="filtro-estado-item estado-pedido-2">
+                        <input type="checkbox" class="filtro-estado" value="2" checked> Confirmado
+                    </label>
+                    <label class="filtro-estado-item estado-pedido-3">
+                        <input type="checkbox" class="filtro-estado" value="3" checked> Entregado
+                    </label>
+                    <label class="filtro-estado-item estado-pedido-4">
+                        <input type="checkbox" class="filtro-estado" value="4" checked> Cancelado
+                    </label>
                 </div>
                 <div id="mensajeCalendario" class="alert alert-secondary d-none" role="alert"></div>
                 <table class="table table-bordered calendario-mes d-none d-md-table">
